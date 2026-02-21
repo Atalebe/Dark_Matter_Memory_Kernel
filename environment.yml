@@ -1,0 +1,15 @@
+name: dmmk
+channels:
+  - conda-forge
+dependencies:
+  - python>=3.10
+  - numpy
+  - pandas
+  - scipy
+  - pyyaml
+  - h5py
+  - matplotlib
+  - tqdm
+  - pip
+  - pip:
+      - rich

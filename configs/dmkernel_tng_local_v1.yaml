@@ -1,0 +1,65 @@
+# dmkernel_tng_local_v1.yaml
+# ----------------------------------------------------------------------
+# Run 1 default: build DM-only time series (stress vs shear proxy), then
+# fit single-exponential causal kernel K(Δt)=A exp(-Δt/τ).
+# Start small (downsample and/or subbox) to validate the mechanism.
+# ----------------------------------------------------------------------
+
+run:
+  description: "Run 1: DM-only kernel extraction from local snapshots"
+  output_dir: "data/derived/dm_kernel"
+  figures_dir: "figures"
+  random_seed: 42
+
+io:
+  mode: "tng_local"           # "tng_local" or "external_series"
+  # If mode == external_series, provide:
+  # series_csv: "data/derived/dm_kernel/example_series.csv"
+
+tng_local:
+  snapshots: [33, 40, 50, 59, 67, 72, 78, 84, 91, 99]
+  snapshot_dir: "/path/to/snapshots"   # <-- CHANGE THIS
+  snapshot_glob: "snapdir_{snap:03d}/snap_{snap:03d}.*.hdf5"
+  particle_type: 1                     # DM is 1 in Illustris/TNG
+  fields: ["Coordinates", "Velocities"]
+  box_size_mpc: 205.0                  # TNG300 is ~205 Mpc/h; set your comoving Mpc (see note below)
+  # NOTE: if your stored coords are in ckpc/h, set `units.coord = ckpc_h` and `units.hubble_param`.
+  units:
+    coord: "ckpc_h"                    # "mpc" or "ckpc_h"
+    vel: "km_s"                        # velocities typically km/s
+    hubble_param: 0.6774               # set to simulation h if using ckpc/h units
+
+  selection:
+    downsample_fraction: 0.01          # start small, e.g. 0.001 to 0.01
+    subbox_mpc: null                   # e.g. [0,50, 0,50, 0,50] to take a small cube, else null
+
+time:
+  # If your snapshot headers include time, the code will compute cosmic time.
+  # Otherwise, provide a snapshot->t_gyr mapping file and set `mode: manual`.
+  mode: "from_header"                  # "from_header" or "manual"
+  manual_table_csv: null               # if mode=manual: columns snap,t_gyr
+
+domain:
+  # Either specify a fixed L_domain_mpc list, or n_div ladder.
+  mode: "n_div"
+  n_div: [4]                           # Run 1: single scale. Later: [2,4,8,16]
+  L_domain_mpc: []                     # used if mode="L_domain"
+
+series:
+  # Defines source/target scalars computed from DM particle data per snapshot.
+  source: "shear_proxy"                # shear_proxy from grid velocity gradients
+  target: "stress_sigma2"              # velocity dispersion stress scalar
+
+grid:
+  # grid resolution for velocity field used in shear proxy (recommend match n_div or higher)
+  n_grid: 64
+
+fit:
+  kernel_family: "exp1"                # exp1, exp2 (two-pole)
+  bootstrap:
+    enabled: true
+    n_boot: 200
+    sample_domains_fraction: 0.7
+
+plots:
+  enabled: true
